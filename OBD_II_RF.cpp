@@ -13,6 +13,7 @@ void Serial_CAN::begin(int can_tx, int can_rx, unsigned long baud)
 
 unsigned char Serial_CAN::send(unsigned long id, uchar ext, uchar rtrBit, uchar len, const uchar *buf)
 {
+    if (!canSerial || len > 8 || (len && !buf)) return 0;
     unsigned char dta[14] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0};
     
     dta[0] = id>>24;        // id3
@@ -30,8 +31,9 @@ unsigned char Serial_CAN::send(unsigned long id, uchar ext, uchar rtrBit, uchar 
     
     for(int i=0; i<14; i++)
     {
-        canSerial->write(dta[i]);
+        if (canSerial->write(dta[i]) != 1) return 0;
     }
+    return 1;
 }
 
 
@@ -91,7 +93,7 @@ unsigned char Serial_CAN::recv(unsigned long *id, uchar *buf)
     return 0;
 }
 
-unsigned char Serial_CAN::cmdOk(char *cmd)
+unsigned char Serial_CAN::cmdOk(const char *cmd)
 {
     
     unsigned long timer_s = millis();
@@ -206,7 +208,7 @@ unsigned char Serial_CAN::enterSettingMode()
 unsigned char Serial_CAN::exitSettingMode()
 {
     clear();
-    int ret = cmdOk((char*)"AT+Q\r\n");
+    int ret = cmdOk("AT+Q\r\n");
     clear();
     return ret;
 }
